@@ -32,7 +32,7 @@ straysIR <- straysIR[-c(2:3)]
 
 # detail cleaning, SJ
 straysSJ <- straysSJ %>% filter(`Stat Week` < 42)
-# dismiss real late samples (past mid-october)
+  # dismiss real late samples (past mid-october)
 
 # grab cost recovery only
 straysCRw <- straysSJ %>% filter(Source=="COST RECOVERY")

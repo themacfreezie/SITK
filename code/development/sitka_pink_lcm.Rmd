@@ -1,0 +1,289 @@
+---
+title: "Life-cycle model for Sitka pink salmon"
+author: "Mark Scheuerell"
+date: "25 Nov 2026"
+output:
+  pdf_document:
+    highlight: haddock
+fontsize: 10pt
+geometry: margin=1in
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+# Notation
+
+I use the following notation for variables and parameters in the life-cucle model for Sitka pink salmon:
+
+## Variables
+
+$x$ - unobserved state variable
+
+$y$ - observed variable
+
+## Indices
+
+$s$ - adults escaping the fishery (spawners)
+
+$e$ - eggs
+
+$m$ - smolts
+
+$r$ - adults susceptible to fishing (recruits)
+
+$t$ - calendar year
+
+$n$ - river-origin
+
+$h$ - hatchery-origin
+
+## Parameters
+
+$\phi$ - fecundity (eggs per female)
+
+$\pi^{i \rightarrow j}_t$ - proportion of fish surviving from stage $i$ to $j$ in year $t$
+
+$\kappa_{\cdot,t}$ - proportion of adult recruits harvested in the fishery in year $t$
+
+$\sigma^{n \rightarrow h}_t$ - proportion of fish straying from river to hatchery in year $t$
+
+$\sigma^{h \rightarrow n}_t$ - proportion of fish straying from hatchery to river in year $t$
+
+
+# Life-cycle model
+
+In any given year $t$, the numbers of spawning adults in the river and arriving at the hatchery are $x^s_{n,t}$ and $x^s_{h,t}$, respectively. Here I assume the number of eggs produced in the river is
+
+\begin{equation}
+x^e_{n,t} = x^s_{n,t} \cdot \phi_n 
+\label{eq:eggs-river}
+\end{equation}
+
+The number of eggs produced in the hatchery is effectively independent of the number of adults returning to the hatchery because adult broodstock is not limited by the number of returning adults, but rather is a time-varying constant $b_t$. I define
+
+\begin{equation}
+x^e_{h,t} = b_t 
+\label{eq:eggs-hatchery}
+\end{equation}
+
+which means the fecundity term in the transition matrix defined below is set to 0 (see below).
+
+For simplicity, I assume density-independent smolt survival, such that the number of juveniles (smolts) surviving over winter and ready to emigrate to sea in the spring of year $t + 1$ is given by
+
+\begin{equation}
+x^m_{n,t+1} = x^e_{n,t} \cdot \pi^{e \rightarrow m}_{n,t} 
+\label{eq:smolts-river}
+\end{equation}
+
+Similarly, for hatchery fish
+
+\begin{equation}
+x^m_{h,t+1} = x^e_{h,t} \cdot \pi^{e \rightarrow m}_{h,t} 
+\label{eq:smolts-hatchery}
+\end{equation}
+
+The numbers of smolts that grow, mature, survive, and recruit to the fishery in year $t + 2$ are also affected by multiplicative environmental (process) noise in the ocean environment. The numbers of river and hatchery fish, respectively, are
+
+\begin{equation}
+x^r_{n,t+2} = x^m_{n,t+1} \cdot \pi^{m \rightarrow r}_{t} \cdot \exp(w_{n,t})
+\label{eq:recruits-river}
+\end{equation}
+
+\begin{equation}
+x^r_{h,t+2} = x^m_{h,t+1} \cdot \pi^{m \rightarrow r}_{t}  \cdot \exp(w_{h,t})
+\label{eq:recruits-hatchery}
+\end{equation}
+
+with $w_t \sim \mathcal{N}(0, q)$. I further assume some covariance in the $w_{n,t}$ and the $w_{h,t}$ (see below).
+
+I assume that any straying from a fish's natal origin occurs after the fishery has taken place. The number of adults escaping the fishery and returning to the river is
+
+\begin{equation}
+x^s_{n,t+2} = (1 - \kappa_{n,t+2}) \cdot [ x^r_{n,t+2} \cdot (1 - \sigma^{n \rightarrow h}_{t}) + x^r_{h,t+2} \cdot \sigma^{h \rightarrow n}_{t} ] 
+\label{eq:spawners-river}
+\end{equation}
+
+The number of adults escaping the fishery and returning to the hatchery is likewise
+
+\begin{equation}
+x^s_{h,t+2} = (1 - \kappa_{h,t+2}) \cdot [ x^r_{h,t+2} \cdot (1 - \sigma^{h \rightarrow n}_{t}) + x^r_{n,t+2} \cdot \sigma^{n \rightarrow h}_{t} ] 
+\label{eq:spawners-hatchery}
+\end{equation}
+
+I then substitute equations \ref{eq:recruits-river} and \ref{eq:recruits-hatchery} into \ref{eq:spawners-river} and \ref{eq:spawners-hatchery}, respectively, to yield the following 
+
+\begin{equation}
+x^s_{n,t+2} = (1 - \kappa_{n,t+2}) \cdot [ x^m_{n,t+1} \cdot \pi^{m \rightarrow r}_{t} \cdot \exp(w_{n,t}) \cdot (1 - \sigma^{n \rightarrow h}_{t}) + x^m_{h,t+1} \cdot \pi^{m \rightarrow r}_{t}  \cdot \exp(w_{h,t}) \cdot \sigma^{h \rightarrow n}_{t} ] 
+\label{eq:spawners-river-all}
+\end{equation}
+
+\begin{equation}
+x^s_{h,t+2} = (1 - \kappa_{h,t+2}) \cdot [ x^m_{h,t+1} \cdot \pi^{m \rightarrow r}_{t}  \cdot \exp(w_{h,t}) \cdot (1 - \sigma^{h \rightarrow n}_{t}) + x^m_{n,t+1} \cdot \pi^{m \rightarrow r}_{t} \cdot \exp(w_{n,t}) \cdot \sigma^{n \rightarrow h}_{t} ] 
+\label{eq:spawners-hatchery-all}
+\end{equation}
+
+
+# Observation models
+
+I assume multiplicative sampling errors, such that the number of observed spawners in the river is 
+
+\begin{gather}
+y^s_{n,t} = x^s_{n,t} \cdot \exp(v_{n,t}) \nonumber \\ 
+\Downarrow \nonumber \\ 
+\log (y^s_{n,t}) = \log (x^s_{n,t}) + v_{n,t} \label{eq:spawners-river-obs} 
+\end{gather}
+
+with $v_t \sim \mathcal{N}(0, R_s)$. Here I assume that all adult returns to the hatchery are counted without error, such that
+
+\begin{equation}
+y^s_{h,t} = x^s_{h,t}
+\end{equation}
+
+Similarly, I assume that none of the other life stages are subject to observation error. However, note that some of the life stages are never observed (e.g., natural-origin smolts, pre-harvest adults). 
+
+# Matrix forms
+
+I set up the life-cycle model as a modified form of a Leslie matrix model, such that
+
+\begin{equation}
+\mathbf{x}_{t+1} = \mathbf{A}_t \mathbf{x}_{t} \exp(\mathbf{w}_{t})
+\label{eq:leslie}
+\end{equation}
+
+The state vector is defined by location and life stage, such that
+
+\begin{equation}
+\mathbf{x}_t = 
+\begin{bmatrix}
+x^e_n \\
+x^m_n \\
+x^s_n \\
+x^e_h \\
+x^m_h \\
+x^s_h
+\end{bmatrix}_t
+\end{equation}
+
+
+\begin{equation}
+\mathbf{A}_t = 
+\begin{bmatrix}
+0 & 0 & \phi_n & 0 & 0 & 0 \\
+\pi^{e \rightarrow m}_{n,t} & 0 & 0 & 0 & 0 & 0 \\
+0 & \pi^{m \rightarrow r}_{t} (1 - \kappa_{n,t})(1 - \sigma^{h \rightarrow n}_{t}) & 0 & 0 & \sigma^{h \rightarrow n}_{t} & 0 \\
+0 & 0 & 0 & 0 & 0 & 0 \\
+0 & 0 & 0 & \pi^{e \rightarrow m}_{n,t} & 0 & 0 \\
+0 & \sigma^{n \rightarrow h}_{t} & 0 & 0 & \pi^{m \rightarrow r}_{t} (1 - \kappa_{h,t})(1 - \sigma^{n \rightarrow h}_{t}) & 0 
+\end{bmatrix}
+\end{equation}
+
+
+\begin{equation}
+\mathbf{w}_t \sim \mathcal{MVN} \left(
+\begin{bmatrix}
+0 \\
+0 \\
+0 \\
+0 \\
+0 \\
+0
+\end{bmatrix},
+\begin{bmatrix}
+0 & 0 & 0 & 0 & 0 & 0  \\
+0 & 0 & 0 & 0 & 0 & 0  \\
+0 & 0 & Q & 0 & 0 & P  \\
+0 & 0 & 0 & 0 & 0 & 0  \\
+0 & 0 & 0 & 0 & 0 & 0  \\
+0 & 0 & P & 0 & 0 & Q  \\
+\end{bmatrix}\right)
+\end{equation}
+
+The observed data are related to the unobserved states through the following relationship
+
+\begin{equation}
+\mathbf{y}_t = \mathbf{x}_t \exp(\mathbf{v}_{t})
+\label{eq:obs-eqn}
+\end{equation}
+
+with
+
+\begin{equation}
+\mathbf{y}_t = 
+\begin{bmatrix}
+\tilde y^e_n \\
+\tilde y^m_n \\
+y^s_n \\
+y^e_h \\
+y^m_h \\
+y^s_h
+\end{bmatrix}_t
+\end{equation}
+
+and the $\tilde y$ notation indicates that the quantity is never observed. The observation errors are then given by 
+
+\begin{equation}
+\mathbf{v}_t \sim \mathcal{MVN} \left(
+\begin{bmatrix}
+0 \\
+0 \\
+0 \\
+0 \\
+0 \\
+0
+\end{bmatrix},
+\begin{bmatrix}
+0 & 0 & 0 & 0 & 0 & 0  \\
+0 & 0 & 0 & 0 & 0 & 0  \\
+0 & 0 & R & 0 & 0 & 0  \\
+0 & 0 & 0 & 0 & 0 & 0  \\
+0 & 0 & 0 & 0 & 0 & 0  \\
+0 & 0 & 0 & 0 & 0 & 0  \\
+\end{bmatrix}\right)
+\end{equation}
+
+
+## Transformed space
+
+For the purposes of fitting the model and estimating the unknown parameters, it's easier to transform the models into $\log_e$ space. Log-transforming the process equation yields
+
+\begin{equation}
+\log \mathbf{x}_{t+1} = \log \mathbf{A}_t + \log \mathbf{x}_{t} + \mathbf{w}_{t}
+\label{eq:leslie-log}
+\end{equation}
+
+and via substitution and rearrangement, I get
+
+\begin{equation}
+\mathbf{x}^{'}_{t+1} = \mathbf{x}^{'}_{t} + \mathbf{C}_t + \mathbf{w}_{t}
+\label{eq:leslie-log-transformed}
+\end{equation}
+
+The observation equation in log space is given by
+
+\begin{equation}
+\log \mathbf{y}_{t} = \log \mathbf{x}_{t} + \mathbf{v}_{t}
+\label{eq:obs-log}
+\end{equation}
+
+and via substitution 
+
+\begin{equation}
+\mathbf{y}^{'}_{t+1} = \mathbf{x}^{'}_{t} + \mathbf{v}_{t}
+\label{eq:obs-log-transformed}
+\end{equation}
+
+
+## Fitting with {MARSS}
+
+To fit the above state-space model with {MARSS}, we need to include an additional term in equation \ref{eq:leslie-log-transformed} for dummy covariates, $\mathbf{c}_t$.
+
+\begin{equation}
+\mathbf{x}^{'}_{t+1} = \mathbf{x}^{'}_{t} + \mathbf{C}_t \mathbf{c}_t + \mathbf{w}_{t}
+\label{eq:leslie-log-transformed-marss}
+\end{equation}
+
+
+

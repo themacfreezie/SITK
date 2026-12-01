@@ -48,6 +48,36 @@ cor(SJHampCORTEST.df$returns, SJHampCORTEST.df$test_RFO)
   # 0.95467
   # so RO seems good...
 
+# cost recovery stray rates where available
+# read in data
+strays <- read_csv(here("data", "raw", "strayrates_raw.csv"), col_names = TRUE)
+
+# cost recovery 
+straysSJ <- strays %>% filter(Source!="ESCAPEMENT SURVEY")
+straysSJ <- straysSJ %>% filter(`Stat Week` < 42)
+# dismiss real late samples (past mid-october)
+straysCRw <- straysSJ %>% filter(Source=="COST RECOVERY")
+
+# collapse around year
+straysCR <- straysCRw %>%
+  group_by(Year) %>%
+  summarize(Marked = sum(Marked), `Not Marked` = sum(`Not Marked`))
+
+# build total and pct, cost recovery
+straysCR$CR_total = straysCR$Marked + straysCR$`Not Marked`
+straysCR <- straysCR %>% filter(CR_total>=30)
+  # dismiss sampling efforts w/ fewer than 30 observaitons
+straysCR$SJHcr_pct = straysCR$Marked/straysCR$CR_total
+
+straysCR$RETURN_YEAR <- straysCR$Year
+straysCR <- straysCR[-c(1:4)]
+
+# merge w/ harvest stuff
+SJHdfg.df$RETURN_YEAR <- as.numeric(SJHdfg.df$RETURN_YEAR)
+SJHdfg.df$RETURN_YEAR <- as.numeric(SJHdfg.df$RETURN_YEAR)
+SJHdfg.df <- left_join(SJHdfg.df, straysCR, by = "RETURN_YEAR")
+
+# back to the harvest numbers
 # commercial harvest percentage
 SJHdfg.df$TOTCOMM2 <- SJHdfg.df$SEINE + SJHdfg.df$GILLNET + SJHdfg.df$TROLL + SJHdfg.df$OTHERCOMM
   # TOTCOMM is recorded funky
@@ -60,8 +90,7 @@ SJHdfg.df$harvest <- rowSums(SJHdfg.df[, c( "TOTCOMM2",
                                             "SUBSIS",
                                             "OTHERNONCOMM")],
                               na.rm = TRUE)
-SJHdfgHARVEST.df <- SJHdfg.df[-c(1, 2, 4:28)]
-SJHdfgHARVEST.df$RETURN_YEAR <- as.numeric(SJHdfgHARVEST.df$RETURN_YEAR) 
+SJHdfgHARVEST.df <- SJHdfg.df[-c(1, 2, 4:20, 22:27,29)]
 SJHamp.df <- left_join(SJHamp.df, SJHdfgHARVEST.df, by = "RETURN_YEAR")
 
 SJHamp.df$harvest_pct <- SJHamp.df$harvest / SJHamp.df$test_RO
@@ -97,6 +126,11 @@ SJHamp.df$SJHreportedReturns <- SJHamp.df$returns
 SJHamp.df$SJHcalculatedReturns <- round(SJHamp.df$SJHreleases * SJHamp.df$SJHocSurv)
 SJHamp.df$SJHharvest <- SJHamp.df$harvest
 SJHamp.df$SJHharvest_pct <- SJHamp.df$harvest_pct
+SJHamp.df$SJHcr <- SJHamp.df$CR_CATCH
+SJHamp.df$SJHcr_pctMark <- SJHamp.df$SJHcr_pct 
 
-SJHamp.df <- SJHamp.df[-c(2:10, 12:14)]
+SJHamp.df <- SJHamp.df[-c(2:10, 12:16)]
+SJHamp.df$SJHcr_hatcheryBorn <- round(SJHamp.df$SJHcr * SJHamp.df$SJHcr_pctMark)
 
+costrecovery.df <- SJHamp.df[-c(1, 3:11)]
+costrecovery.df <- na.omit(costrecovery.df)
