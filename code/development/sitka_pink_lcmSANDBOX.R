@@ -1,5 +1,6 @@
 ## SET WORKING DIR & PACKAGES
 library(here)
+library(MARSS)
 library(panelr)
 library(readxl)
 library(tidyverse)
@@ -205,12 +206,12 @@ v.model <- "zero"
 # r.model <- "diagonal and unequal"
 
 # B relates eggs -> smolts -> returns
-# Row 1: R_eggs   <- produced by R_returns (row 3)
-# Row 2: R_smolts <- produced by R_eggs (row 1)
-# Row 3: R_returns<- produced by R_smolts (row 2)
-# Row 4: H_eggs   <- unobserved/0 or broodstock
-# Row 5: H_smolts <- produced by H_eggs (row 4)
-# Row 6: H_returns<- produced by H_smolts (row 5)
+# Row 1: R_eggs   <- R_returns (row 3)
+# Row 2: R_smolts <- R_eggs (row 1)
+# Row 3: R_returns<- R_smolts (row 2)
+# Row 4: H_eggs   <- unobserved
+# Row 5: H_smolts <- H_eggs (row 4)
+# Row 6: H_returns<- H_smolts (row 5)
 
 b.model <- matrix(list(
   0, 0, 1, 0, 0, 0,   # R_eggs(t)   = 1*R_smolts(t-1) 
@@ -228,9 +229,12 @@ c.dummy <- c
 # Q
 q.model <- matrix(list(0), 6, 6)
 q.model[3, 3] <- "Qr"
+# q.model[3, 3] <- "Q"
 q.model[3, 6] <- "P"
 q.model[6, 6] <- "Qh"
+# q.model[6, 6] <- "Q"
 q.model[6, 3] <- "P"
+  # this differs from Mark's model - different process error terms
 
 # R
 r.model <- matrix(list(0), 6, 6)
