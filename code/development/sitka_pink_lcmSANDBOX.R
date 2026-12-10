@@ -9,32 +9,6 @@ library(tidyverse)
 here::i_am("code/development/sitka_pink_lcmSANDBOX.R")
 options(max.print=2000)
 
-# A <- matrix(c(2*5, 0, 0 ,6), nrow = 2, ncol = 2)
-# C <- log(A)
-# C
-# exp(C)
-# 
-# B1 <- matrix(list("-0.1+1*b", 0, 0, "0.1+1*b"), 2, 2)
-
-# build big C and little c
-# C <- t(matrix(list(0, 0, "1*a", 0, 0, 0,
-#                    "1*b", 0, 0, 0, 0, 0,
-#                     0, "1*c+1+-1*d+1+-1*e", 0, 0, "1*e", 0,
-#                     0, 0, 0, 0, 0, 0,
-#                     0, 0, 0, "1*b", 0, 0,
-#                     0, "1*f", 0, 0, "1*c+1+-1*g+1+-1*f", 0)
-#             , 6, 6))
-C <- t(matrix(list(
-  0,     0,                  "1*a", 0,     0,                  0,
-  "1*b", 0,                  0,     0,     0,                  0,
-  0,     "2+1*c+-1*d+-1*e",    0,     0,     "1*e",              0,
-  0,     0,                  0,     0,     0,                  0,
-  0,     0,                  0,     "1*b", 0,                  0,
-  0,     "1*f",              0,     0,     "2+1*c+-1*g+-1*f",    0
-), 6, 6))
-
-c <- matrix(1, 6, 1)
-
 # pull in data
 SJHamp.df <- read_csv(here("data", "raw", "sjh_releases.csv"), col_names = TRUE)
 SJHdfg.df <- read_excel(here("data", "raw", "SJHpinkdata.xlsx"), col_names = TRUE)
@@ -203,27 +177,44 @@ u.model <- "zero"
 a.model <- "zero"
 x.model <- "unequal"
 v.model <- "zero"
+b.model <- "identity"
 # r.model <- "diagonal and unequal"
 
-# B relates eggs -> smolts -> returns
-# Row 1: R_eggs   <- R_returns (row 3)
-# Row 2: R_smolts <- R_eggs (row 1)
-# Row 3: R_returns<- R_smolts (row 2)
-# Row 4: H_eggs   <- unobserved
-# Row 5: H_smolts <- H_eggs (row 4)
-# Row 6: H_returns<- H_smolts (row 5)
-
-b.model <- matrix(list(
-  0, 0, 1, 0, 0, 0,   # R_eggs(t)   = 1*R_smolts(t-1) 
-  1, 0, 0, 0, 0, 0,   # R_smolts(t) = 1*R_eggs(t-1)   
-  0, 1, 0, 0, 0, 0,   # R_returns(t)= 1*R_smolts(t-1)  
-  0, 0, 0, 0, 0, 0,   # H_eggs(t)   (observed directly)
-  0, 0, 0, 1, 0, 0,   # H_smolts(t) = 1*H_eggs(t-1)    
-  0, 0, 0, 0, 1, 0    # H_returns(t)= 1*H_smolts(t-1) 
-), nrow = 6, ncol = 6, byrow = TRUE)
-
 # big C little c
-C.model <- C
+# build 
+Cfull <- t(matrix(list(
+  0,     0,                  "1*a", 0,     0,                  0,
+  "1*b", 0,                  0,     0,     0,                  0,
+  0,     "2+1*c+-1*d+-1*e",  0,     0,     "1*f",              0,
+  0,     0,                  0,     0,     0,                  0,
+  0,     0,                  0,     "1*b", 0,                  0,
+  0,     "1*e",              0,     0,     "2+1*c+-1*g+-1*f",  0
+), 6, 6))
+
+Clink <- t(matrix(list(
+  0,     0,                  "1*a", 0,     0,                  0,
+  "1*b", 0,                  0,     0,     0,                  0,
+  0,     "1*c+1*d+1*e",  0,     0,     "1*f",              0,
+  0,     0,                  0,     0,     0,                  0,
+  0,     0,                  0,     "1*b", 0,                  0,
+  0,     "1*g",              0,     0,     "1*c+1*h+1*i",  0
+), 6, 6))
+
+Ctricky <- t(matrix(list(
+  0,     0,                  "1*a", 0,     0,                  0,
+  "1*b", 0,                  0,     0,     0,                  0,
+  0,     "1*c+1*d+-1*g",  0,     0,     "1*f",              0,
+  0,     0,                  0,     0,     0,                  0,
+  0,     0,                  0,     "1*b", 0,                  0,
+  0,     "1*g",              0,     0,     "1*c+1*h+-1*f",  0
+), 6, 6))
+  # mark asserts that, "As c approaches zero log(1-g) approaches -g" 
+  # therefore approx e = -g and f = -i if the parameters are near zero
+
+c <- matrix(1, 6, 1)
+
+# C.model <- Cfull
+C.model <- Ctricky
 c.dummy <- c
 
 # Q
@@ -235,6 +226,8 @@ q.model[6, 6] <- "Qh"
 # q.model[6, 6] <- "Q"
 q.model[6, 3] <- "P"
   # this differs from Mark's model - different process error terms
+  # MARSS seems to be requiring this to fit
+
 
 # R
 r.model <- matrix(list(0), 6, 6)
@@ -247,7 +240,7 @@ r.model[3, 3] <- "Rr"
 
 ## OR ##
 r.model <- matrix(list(0), 6, 6)
-diag(r.model) <- list(1e-6, 1e-6, "Rr", 1e-4, 1e-4, 1e-4)
+diag(r.model) <- list(1e-6, 1e-6, "Rr", "He", "Hm", "Hr")
 
 model.list <- list(
   B = b.model 
@@ -273,3 +266,25 @@ model.list <- list(
                )
   # saveRDS(ssm, file=here("data", "clean", "sitka_pink_lcmTESTssm.rds"))
 # }
+  
+  # bootstrap
+  boot <- MARSSboot(ssm
+                    , nboot=100
+                    , output="parameters"
+                    , sim = "parametric"
+                    # , param.gen="hessian"
+  )
+  
+  # grab bootstrap parameter estimates
+  df <- boot$boot.params
+  df <- data.frame(t(df))
+  df <- df[, -c(1:7, 9, 11:ncol(df))]
+  
+  df %>%
+    select(where(is.numeric)) %>%
+    pivot_longer(everything(), names_to = "variable", values_to = "value") %>%
+    ggplot(aes(x = variable, y = value)) +
+    geom_hline(yintercept = 0, linetype = "dashed", color = "gray40") +
+    geom_boxplot() +
+    coord_cartesian(ylim = c(-0.1, 0.1)) 
+  

@@ -1,0 +1,120 @@
+---
+title: "My Concern"
+# author: "Brian McGreal"
+date: "2026-12-10"
+output:
+  html_document:
+    df_print: paged
+  pdf_document:
+    highlight: haddock
+fontsize: 10pt
+geometry: margin=1in
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+Given the following equations from Mark's model (numbers 15, 20, and 21)
+
+\begin{equation*}
+\mathbf{A}_t = 
+\begin{bmatrix}
+0 & 0 & \phi_n & 0 & 0 & 0 \\
+\pi^{e \rightarrow m}_{n,t} & 0 & 0 & 0 & 0 & 0 \\
+0 & \pi^{m \rightarrow r}_{t} (1 - \kappa_{n,t})(1 - \sigma^{n \rightarrow h}_{t}) & 0 & 0 & \sigma^{h \rightarrow n}_{t} & 0 \\
+0 & 0 & 0 & 0 & 0 & 0 \\
+0 & 0 & 0 & \pi^{e \rightarrow m}_{n,t} & 0 & 0 \\
+0 & \sigma^{n \rightarrow h}_{t} & 0 & 0 & \pi^{m \rightarrow r}_{t} (1 - \kappa_{h,t})(1 - \sigma^{h \rightarrow n}_{t}) & 0 
+\end{bmatrix}
+\end{equation*}
+
+\begin{equation*}
+\log \mathbf{x}_{t+1} = \log \mathbf{A}_t + \log \mathbf{x}_{t} + \mathbf{w}_{t}
+\label{eq:leslie-log}
+\end{equation*}
+
+\begin{equation*}
+\mathbf{x}^{'}_{t+1} = \mathbf{x}^{'}_{t} + \mathbf{C}_t + \mathbf{w}_{t}
+\label{eq:leslie-log-transformed}
+\end{equation*}
+
+We arrive at the following matrix
+
+\begin{equation*}
+\mathbf{C}_t = 
+\begin{bmatrix}
+0 & 0 & \log(\phi_n) & 0 & 0 & 0 \\
+\log(\pi^{e \rightarrow m}_{n,t}) & 0 & 0 & 0 & 0 & 0 \\
+0 & \log(\pi^{m \rightarrow r}_{t}) + \log(1 - \kappa_{n,t}) + \log(1 - \sigma^{n \rightarrow h}_{t}) & 0 & 0 & \log(\sigma^{h \rightarrow n}_{t}) & 0 \\
+0 & 0 & 0 & 0 & 0 & 0 \\
+0 & 0 & 0 & \log(\pi^{e \rightarrow m}_{n,t}) & 0 & 0 \\
+0 & \log(\sigma^{n \rightarrow h}_{t}) & 0 & 0 & \log(\pi^{m \rightarrow r}_{t}) + \log(1 - \kappa_{h,t}) + \log(1 - \sigma^{h \rightarrow n}_{t}) & 0 
+\end{bmatrix}
+\end{equation*}
+
+Since MARSS can't include log terms as parameters, I would apply a bunch of substitutions here...
+
+$\log(\phi_n)$ = $a$
+
+$\log(\pi^{e \rightarrow m}_{n,t})$ = $b$
+
+$\log(\pi^{m \rightarrow r}_{t})$ = $c$
+
+$\log(1 - \kappa_{n,t})$ = $d$
+
+$\log(1 - \sigma^{n \rightarrow h}_{t})$ = $e$
+
+$\log(\sigma^{h \rightarrow n}_{t})$ = $f$
+
+$\log(\sigma^{n \rightarrow h}_{t})$ = $g$
+
+$\log(1 - \kappa_{h,t})$ = $h$
+
+$\log(1 - \sigma^{h \rightarrow n}_{t})$ = $i$
+
+...which gives me this.
+
+\begin{equation*}
+\mathbf{C}_t = 
+\begin{bmatrix}
+0 & 0 & a & 0 & 0 & 0 \\
+b & 0 & 0 & 0 & 0 & 0 \\
+0 & c + d + e & 0 & 0 & f & 0 \\
+0 & 0 & 0 & 0 & 0 & 0 \\
+0 & 0 & 0 & b & 0 & 0 \\
+0 & g & 0 & 0 & c + h + i & 0 
+\end{bmatrix}
+\end{equation*}
+
+MARSS can fit this, but it doesn't understand the relationship between parameters. So let's say a model converges and returns estimates for $e$ and $g$ called $\hat{e}$ and $\hat{g}$.
+
+$\log(1 - \sigma^{n \rightarrow h}_{t}) = \hat{e}$
+
+$\log(\sigma^{n \rightarrow h}_{t}) = \hat{g}$
+
+Therefore,
+
+$\sigma^{n \rightarrow h}_{t} = 1 - e^{\hat{e}}$
+
+and,
+
+$\sigma^{n \rightarrow h}_{t} = e^{\hat{g}}$
+
+meaning that
+
+$e^{\hat{g}} = 1 - e^{\hat{e}}$
+
+or somewhat more simply
+
+$\hat{g} = \log(1 - e^{\hat{e}})$
+
+A similar relationship must also exist between $f$ and $i$, but I'm not aware of a way to pass this constraint into a MARSS model. Furthermore, given the general rule that 
+
+$\log(a - b) = \log(a(1-\frac{b}{a})) = \log(a) + \log(1-\frac{b}{a})$
+
+I find that 
+
+$\hat{g} = \log(1) + \log(1-\frac{e^{\hat{e}}}{1}) = \log(1) + \log(1-e^{\hat{e}})$
+
+meaning that $1-e^{\hat{e}}$ must be positive and therefore $e^{\hat{e}}$ must be less than 1. This implies that $\hat{e}$ must be less than zero, which doesn't make sense if the model parameter is meant to be estimating the proportion of a run which strays =[

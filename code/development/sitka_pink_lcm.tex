@@ -374,4 +374,30 @@ covariates, \(\mathbf{c}_t\).
 \label{eq:leslie-log-transformed-marss}
 \end{equation}
 
+\subsection{My concern}\label{my-concern}
+
+Given the following
+
+\begin{equation*}
+\mathbf{A}_t = 
+\begin{bmatrix}
+0 & 0 & \phi_n & 0 & 0 & 0 \\
+\pi^{e \rightarrow m}_{n,t} & 0 & 0 & 0 & 0 & 0 \\
+0 & \pi^{m \rightarrow r}_{t} (1 - \kappa_{n,t})(1 - \sigma^{h \rightarrow n}_{t}) & 0 & 0 & \sigma^{h \rightarrow n}_{t} & 0 \\
+0 & 0 & 0 & 0 & 0 & 0 \\
+0 & 0 & 0 & \pi^{e \rightarrow m}_{n,t} & 0 & 0 \\
+0 & \sigma^{n \rightarrow h}_{t} & 0 & 0 & \pi^{m \rightarrow r}_{t} (1 - \kappa_{h,t})(1 - \sigma^{n \rightarrow h}_{t}) & 0 
+\end{bmatrix}
+\end{equation*}
+
+\begin{equation*}
+\log \mathbf{x}_{t+1} = \log \mathbf{A}_t + \log \mathbf{x}_{t} + \mathbf{w}_{t}
+\label{eq:leslie-log}
+\end{equation*}
+
+\begin{equation*}
+\mathbf{x}^{'}_{t+1} = \mathbf{x}^{'}_{t} + \mathbf{C}_t + \mathbf{w}_{t}
+\label{eq:leslie-log-transformed}
+\end{equation*}
+
 \end{document}

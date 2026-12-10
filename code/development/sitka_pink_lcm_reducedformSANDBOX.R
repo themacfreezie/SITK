@@ -182,13 +182,12 @@ x.model <- "unequal"
 v.model <- "zero"
 
 C <- t(matrix(list(
-  0, "1*b", 0, 0,     
-  "1*c", "1+-1*d", "1+-1*e", "1*e",    
-  0, 0, 0, 0,     
-  "1*c", "1+-1*g", "1+-1*f", "1*f"
-), 4, 4))
-
-c <- matrix(1, 4, 1)
+  0, "1*b",     
+  "2+1*c+-1*d+-1*e", "1*e",    
+  0, 0,     
+  "2+1*c+-1*g+-1*f", "1*f"
+), 4, 2))
+c <- matrix(1, 2, 1)
 
 # B relates eggs -> smolts -> returns
 # Row 1: R_smolts <- R_returns (row 2)
@@ -251,7 +250,7 @@ ssm <- MARSS(data_matrix,
 
 # bootstrap
 boot <- MARSSboot(ssm
-                 , nboot=50
+                 , nboot=100
                  , output="parameters"
                  , sim = "parametric"
                  # , param.gen="hessian"
@@ -260,14 +259,15 @@ boot <- MARSSboot(ssm
 # grab bootstrap parameter estimates
 df <- boot$boot.params
 df <- data.frame(t(df))
-df <- df[, -c(1:7, 10:ncol(df))]
+df <- df[, -c(1:8, 10, 12:ncol(df))]
 
 df %>%
   select(where(is.numeric)) %>%
   pivot_longer(everything(), names_to = "variable", values_to = "value") %>%
   ggplot(aes(x = variable, y = value)) +
   geom_hline(yintercept = 0, linetype = "dashed", color = "gray40") +
-  geom_boxplot() 
+  geom_boxplot() +
+  coord_cartesian(ylim = c(-0.1, 0.1)) 
 
 
 ## NOW LET'S TRY WITH SIMULATED DATA (KNOWN PARAMETERS)
