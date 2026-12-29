@@ -165,12 +165,12 @@ save(DD_stream_mctO, file=here("data", "clean", "DD_stream_mctO.Rda"))
 DD_pinksE_scst.df <- DD_pinksE_sc.df %>% 
   group_by(STREAMID) %>% 
   mutate(standard_ct=scale(ct))
-DD_pinksE_scst.df <- DD_pinksE_scst.df[-c(3, 4)]
+# DD_pinksE_scst.df <- DD_pinksE_scst.df[-c(3, 4)]
 
 DD_pinksO_scst.df <- DD_pinksO_sc.df %>% 
   group_by(STREAMID) %>% 
   mutate(standard_ct=scale(ct))
-DD_pinksO_scst.df <- DD_pinksO_scst.df[-c(3, 4)]
+# DD_pinksO_scst.df <- DD_pinksO_scst.df[-c(3, 4)]
 
 #generating dummy variable for IR
 DD_pinksE_scst.df$dIR <- ifelse(DD_pinksE_scst.df$STREAMID=="113-41-019", 1, 0)

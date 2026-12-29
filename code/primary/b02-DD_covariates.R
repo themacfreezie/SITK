@@ -44,10 +44,10 @@ save(DD_E, file=here("data", "clean", "DD_E.Rda"))
 save(DD_O, file=here("data", "clean", "DD_O.Rda"))
 
 # split data
-DD_E1975 <- DD_E[-c(6)]
-DD_O1975 <- DD_O[-c(6)]
-DD_E2010 <- DD_E[-c(5)]
-DD_O2010 <- DD_O[-c(5)]
+DD_E1975 <- DD_E[-c(8)]
+DD_O1975 <- DD_O[-c(8)]
+DD_E2010 <- DD_E[-c(7)]
+DD_O2010 <- DD_O[-c(7)]
 
 names(DD_E1975)[names(DD_E1975) == "dPost1975"] <- "dPost"
 names(DD_O1975)[names(DD_O1975) == "dPost1975"] <- "dPost"

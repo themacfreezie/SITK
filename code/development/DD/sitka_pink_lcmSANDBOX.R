@@ -6,7 +6,7 @@ library(readxl)
 library(tidyverse)
 
 # set loc
-here::i_am("code/development/sitka_pink_lcmSANDBOX.R")
+here::i_am("code/development/DD/sitka_pink_lcmSANDBOX.R")
 options(max.print=2000)
 
 # pull in data
