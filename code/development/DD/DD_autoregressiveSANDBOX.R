@@ -1,7 +1,7 @@
 library(dplyr)
 library(fixest)
 library(here) # set working directory
-# library(synthdid)
+library(patchwork)
 library(tidyverse)
 
 # set loc
@@ -121,18 +121,18 @@ placebo_bands <- placebo_es_df %>%
     .groups = "drop"
   )
 
-plot_df <- left_join(real_coefs, placebo_bands, by = "rel_year")
-ggplot(plot_df, aes(x = rel_year, y = est)) +
+plot_dfE <- left_join(real_coefs, placebo_bands, by = "rel_year")
+res_even <- ggplot(plot_dfE, aes(x = rel_year, y = est)) +
   geom_ribbon(aes(ymin = lower, ymax = upper), fill = "grey70", alpha = 0.4) +
   geom_hline(yintercept = 0, linetype = "dashed", color = "black") +
   # geom_vline(xintercept = -1, linetype = "dotted", color = "firebrick") +
   geom_line(color = "steelblue", linewidth = 1) +
   geom_point(color = "steelblue", size = 2.5) +
   labs(
-    title = "Event Study with Empirical Placebo Band (Even Years)",
-    subtitle = "Shaded area = 5th–95th percentile of control stream placebo shifts",
+    # title = "Event Study with Empirical Placebo Band (Even Years)",
+    # subtitle = "Shaded area = 5th–95th percentile of control stream placebo shifts",
     x = "Years Relative to Intervention",
-    y = "Estimated Difference (ct)"
+    y = "Estimated Difference"
   ) +
   theme_minimal()
 
@@ -235,17 +235,53 @@ placebo_bands <- placebo_es_df %>%
     .groups = "drop"
   )
 
-plot_df <- left_join(real_coefs, placebo_bands, by = "rel_year")
-ggplot(plot_df, aes(x = rel_year, y = est)) +
+plot_dfO <- left_join(real_coefs, placebo_bands, by = "rel_year")
+res_odd <- ggplot(plot_dfO, aes(x = rel_year, y = est)) +
   geom_ribbon(aes(ymin = lower, ymax = upper), fill = "grey70", alpha = 0.4) +
   geom_hline(yintercept = 0, linetype = "dashed", color = "black") +
   # geom_vline(xintercept = -1, linetype = "dotted", color = "firebrick") +
   geom_line(color = "steelblue", linewidth = 1) +
   geom_point(color = "steelblue", size = 2.5) +
   labs(
-    title = "Event Study with Empirical Placebo Band (Odd Years)",
-    subtitle = "Shaded area = 5th–95th percentile of control stream placebo shifts",
     x = "Years Relative to Intervention",
-    y = "Estimated Difference (ct)"
+    y = "Estimated Difference"
   ) +
   theme_minimal()
+
+shared_xlim <- range(
+  c(plot_dfO$rel_year, plot_dfE$rel_year),
+  na.rm = TRUE
+)
+
+combined_plot <- (
+  res_odd +
+    labs(
+      title = "Odd Years",
+      x = NULL
+    )
+) / (
+  res_even +
+    labs(title = "Even Years")
+) +
+  plot_layout(heights = c(1, 1),
+              axis_titles = "collect"
+              ) +
+  plot_annotation(
+    title = "Event Study (with placebo bands)"
+    #, subtitle = "Shaded area = 5th–95th percentile of control stream placebo shifts"
+    ,
+    theme = theme(
+      plot.title = element_text(size = 28, face = "bold")
+      # , plot.subtitle = element_text(size = 16)
+    )
+  ) &
+  coord_cartesian(xlim = shared_xlim) &
+  theme(
+    plot.title = element_text(size = 24),
+    axis.title.y= element_text(size = 20),
+    axis.title.x= element_text(size = 20),
+    axis.text.x = element_text(size = 18, color = "black"),
+    axis.text.y= element_text(size = 18, color = "black"),
+  ) 
+
+combined_plot
